@@ -1,121 +1,155 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useState, useEffect } from 'react'
 import './App.css'
+import {
+  calcularTotal,
+  converterParaCentavos,
+  formatarReais,
+  formatarData,
+  filtrarPorMes,
+} from './gastos.js'
+
+const CATEGORIAS = ['Mercado', 'Lazer', 'Gasto fixo', 'Outros']
+const CHAVE = 'controle-de-gastos'
+
+function hoje() {
+  const d = new Date()
+  const mes = String(d.getMonth() + 1).padStart(2, '0')
+  const dia = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${mes}-${dia}`
+}
+
+function carregarGastos() {
+  try {
+    const salvo = localStorage.getItem(CHAVE)
+    return salvo ? JSON.parse(salvo) : []
+  } catch {
+    return []
+  }
+}
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [gastos, setGastos] = useState(carregarGastos)
+  const [descricao, setDescricao] = useState('')
+  const [valor, setValor] = useState('')
+  const [data, setData] = useState(hoje)
+  const [categoria, setCategoria] = useState(CATEGORIAS[0])
+  const [erro, setErro] = useState('')
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHAVE, JSON.stringify(gastos))
+    } catch {
+      // se o navegador não deixar salvar, o site continua funcionando
+    }
+  }, [gastos])
+
+  function adicionar(evento) {
+    evento.preventDefault()
+    const resultado = converterParaCentavos(valor)
+    if (!resultado.valido) {
+      setErro(resultado.erro)
+      return
+    }
+    if (data === '') {
+      setErro('Escolha uma data')
+      return
+    }
+    const novo = {
+      id: crypto.randomUUID(),
+      descricao: descricao.trim(),
+      valorCentavos: resultado.valorCentavos,
+      data,
+      categoria,
+    }
+    setGastos([...gastos, novo])
+    setDescricao('')
+    setValor('')
+    setErro('')
+  }
+
+  const mesAtual = hoje().slice(0, 7)
+  const totalMes = calcularTotal(filtrarPorMes(gastos, mesAtual))
+  const ordenados = [...gastos].sort((a, b) => b.data.localeCompare(a.data))
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Comece já</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
+    <main className="app">
+      <h1>Controle de gastos</h1>
+
+      <section className="total">
+        <p>Total do mês ({formatarData(`${mesAtual}-01`).slice(3)})</p>
+        <strong>{formatarReais(totalMes)}</strong>
       </section>
 
-      <div className="ticks"></div>
+      <form onSubmit={adicionar} className="formulario">
+        <h2>Novo gasto</h2>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
+        <label>
+          Descrição (opcional)
+          <input
+            type="text"
+            value={descricao}
+            onChange={(e) => setDescricao(e.target.value)}
+          />
+        </label>
+
+        <label>
+          Valor (R$)
+          <input
+            type="text"
+            inputMode="decimal"
+            placeholder="Ex.: 85.40"
+            value={valor}
+            onChange={(e) => setValor(e.target.value)}
+          />
+        </label>
+        <small>Use ponto, não vírgula. No máximo duas casas decimais.</small>
+
+        <label>
+          Data
+          <input
+            type="date"
+            value={data}
+            onChange={(e) => setData(e.target.value)}
+          />
+        </label>
+
+        <label>
+          Categoria
+          <select value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+            {CATEGORIAS.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {erro && <p className="erro" role="alert">{erro}</p>}
+
+        <button type="submit">Adicionar gasto</button>
+      </form>
+
+      <section>
+        <h2>Seus gastos</h2>
+        {ordenados.length === 0 ? (
+          <p>Nenhum gasto cadastrado ainda.</p>
+        ) : (
+          <ul className="lista">
+            {ordenados.map((g) => (
+              <li key={g.id}>
+                <div>
+                  <span>{g.descricao || g.categoria}</span>
+                  <small>
+                    {g.categoria} · {formatarData(g.data)}
+                  </small>
+                </div>
+                <strong>{formatarReais(g.valorCentavos)}</strong>
+              </li>
+            ))}
           </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
+        )}
       </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    </main>
   )
 }
 
