@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { calcularTotal, converterParaCentavos, formatarReais, formatarData } from './gastos.js'
+import { calcularTotal, converterParaCentavos, formatarReais, formatarData, filtrarPorMes } from './gastos.js'
 
 test('lista vazia devolve 0', () => {
   expect(calcularTotal([])).toBe(0)
@@ -84,4 +84,17 @@ test('2026-12-03 vira 03/12/2026', () => {
 
 test('dia e mês com zero à esquerda são mantidos', () => {
   expect(formatarData('2027-01-09')).toBe('09/01/2027')
+})
+
+test('filtrarPorMes devolve só os gastos do mês pedido', () => {
+  const gastos = [{ data: '2026-12-03' }, { data: '2026-11-30' }, { data: '2025-12-03' }]
+  expect(filtrarPorMes(gastos, '2026-12')).toEqual([{ data: '2026-12-03' }])
+})
+
+test('filtrarPorMes devolve lista vazia se o mês não tem gastos', () => {
+  expect(filtrarPorMes([{ data: '2026-12-03' }], '2026-10')).toEqual([])
+})
+
+test('filtrarPorMes com lista vazia devolve lista vazia', () => {
+  expect(filtrarPorMes([], '2026-12')).toEqual([])
 })

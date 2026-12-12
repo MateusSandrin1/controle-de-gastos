@@ -30,3 +30,7 @@ export function formatarData(texto) {
   const [ano, mes, dia] = texto.split('-')
   return `${dia}/${mes}/${ano}`
 }
+
+export function filtrarPorMes(gastos, anoMes) {
+  return gastos.filter((gasto) => gasto.data.startsWith(anoMes))
+}
